@@ -290,7 +290,9 @@ if (typeof module !== "undefined") Object.assign(module.exports, { winterNodes, 
 <script>
 "use strict";
 const D = JSON.parse(document.getElementById("data").textContent), $ = id => document.getElementById(id);
-const S = { season: "summer", cell: 0, name: "", temp: { summer: 28, winter: -5 }, mode: "change" };
+// start on the season the viewer is in: winter from October to March, summer from April to September
+const MONTH = new Date().getMonth();                     // 0 = January
+const S = { season: MONTH >= 3 && MONTH <= 8 ? "summer" : "winter", cell: 0, name: "", temp: { summer: 28, winter: -5 }, mode: "change" };
 // name, latitude, longitude (west negative)
 const TOWNS = [["Dublin",53.35,-6.26],["Cork",51.90,-8.47],["Belfast",54.60,-5.93],["Galway",53.27,-9.05],["Limerick",52.66,-8.63],["Waterford",52.26,-7.11],
  ["Derry",54.99,-7.32],["Kilkenny",52.65,-7.25],["Sligo",54.27,-8.47],["Athlone",53.42,-7.94],["Mullingar",53.53,-7.34],["Tullamore",53.27,-7.49],

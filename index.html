@@ -461,8 +461,13 @@ function renderLoc() {
   const sy = [z.then]; for (let y = 2000; y <= z.end; y += 5) sy.push(y);
   const sp = sy.map(y => z.prob(z.d.fit, c, y, T)), per10 = sp.map(p => 10 * z.days * p), vmax = Math.max(...per10, 1e-9);
   $("steps-title").textContent = `How often ${z.plain(T)} has come near ${S.name}, every five years`;
-  $("steps-sub").textContent = `The height of each bar is the number of such ${z.hot ? "days" : "nights"} to expect in ten ${z.unit}. "1 in 9" means about once in nine ${z.unit}.`;
-  $("steps").innerHTML = sy.map((y, i) => `<div class="step${i === 0 ? " base" : ""}"><span class="lab">${shortFreq(sp[i], z)}</span><div class="bar" style="height:${Math.max(2, Math.round(130 * per10[i] / vmax))}px" title="${per10[i] < 10 ? per10[i].toFixed(1) : Math.round(per10[i])} in ten ${z.unit}"></div><span class="yr">${y}</span></div>`).join("");
+  const labs = sp.map(p => shortFreq(p, z)), dn = z.hot ? "days" : "nights", w1 = z.unit.slice(0, -1);
+  const means = l => l === "never" ? "not at all, as far as we can tell" : / a /.test(l) ? `about ${l.split(" ")[0]} such ${dn} each ${w1}`
+    : l.startsWith("every") ? `about one each ${w1}` : l === "2 in 3" ? `in about two ${z.unit} out of three` : l === "1 in 2" ? `in about every second ${w1}`
+    : `about once in ${l.slice(5)} ${z.unit}`;
+  const eg = [labs[0], labs[labs.length - 1]].filter((l, i, v) => v.indexOf(l) === i).map(l => `"${l}" means ${means(l)}`).join("; ");
+  $("steps-sub").textContent = `Taller bars mean more often: the height is the number of such ${dn} to expect in ten ${z.unit}. ${eg}.`;
+  $("steps").innerHTML = sy.map((y, i) => `<div class="step${i === 0 ? " base" : ""}"><span class="lab">${labs[i]}</span><div class="bar" style="height:${Math.max(2, Math.round(130 * per10[i] / vmax))}px" title="${per10[i] < 10 ? per10[i].toFixed(1) : Math.round(per10[i])} in ten ${z.unit}"></div><span class="yr">${y}</span></div>`).join("");
   const all = tr.flatMap(r => [r.lo, r.hi]), y0 = Math.floor(Math.min(...all)), y1 = Math.ceil(Math.max(...all));
   $("c1-title").textContent = z.c1(S.name); $("c1-sub").textContent = z.c1sub;
   chart($("c1"), { x: [z.then, z.end], y: [y0, y1], yticks: ticks(y0, y1), xticks: XT.filter(v => v >= z.then),

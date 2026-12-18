@@ -60,6 +60,16 @@ section { margin-bottom: 36px; display: grid; gap: 14px; }
 .fig .k { font-size: 0.85rem; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
 .fig .v { font-family: var(--font-head); font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .fig .ci { font-size: 0.85rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.steps { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.steps h3 { font-size: 1rem; font-weight: 600; margin: 0 0 2px; }
+.steps .sub { font-size: 0.85rem; color: var(--ink-2); margin-bottom: 10px; max-width: 70ch; }
+.steprow { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; align-items: end; }
+.step { display: grid; gap: 4px; justify-items: center; min-width: 0; }
+.step .lab { font-family: var(--font-head); font-size: 1rem; font-variant-numeric: tabular-nums; text-align: center; line-height: 1.15; }
+.step .bar { width: 100%; max-width: 64px; border-radius: 4px 4px 0 0; background: var(--control); }
+.step.base .bar { background: var(--ink-3); }
+.step .yr { font-size: 0.85rem; color: var(--ink-2); border-top: 1px solid var(--line); width: 100%; text-align: center; padding-top: 3px; }
+@media (max-width: 520px) { .step .lab { font-size: 0.8rem; } }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 .chart { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 8px; min-width: 0; position: relative; }
 .chart h3 { font-size: 1rem; font-weight: 600; margin: 0 0 2px; }
@@ -115,6 +125,7 @@ footer { color: var(--ink-3); font-size: 0.85rem; padding-top: 12px; }
     <h2 id="h-loc"></h2>
     <p class="say" id="loc-say"></p>
     <div class="pair" id="loc-pair"></div>
+    <div class="steps"><h3 id="steps-title"></h3><p class="sub" id="steps-sub"></p><div class="steprow" id="steps"></div></div>
     <button class="btn" id="copy" type="button">Copy this as a sentence</button>
     <div class="chart">
       <h3 id="c1-title"></h3>
@@ -384,6 +395,13 @@ function range(r, z) {                   // likely range, in the same unit as th
       : "Likely range: once in " + num(Math.round(nice(a))) + " to " + top + " " + W; }
   return "";
 }
+function shortFreq(p, z) {                // the same information in a few characters, for the step chart
+  const w = z.unit.slice(0, -1), d = z.days * p;
+  if (!(p > 0) || 1 / d > 20000) return "never";
+  if (d >= 1) return nice(d) + " a " + w;
+  const y = 1 / d;
+  return y < 1.25 ? "every " + w : y < 1.75 ? "2 in 3" : y < 2.5 ? "1 in 2" : "1 in " + num(nice(y));
+}
 const times = k => k >= 10 ? Math.round(k) : +k.toFixed(1);
 
 // ---------- small SVG chart helper (ordinary scales only) with hover
@@ -439,6 +457,12 @@ function renderLoc() {
   sentence = $("loc-say").textContent + ` (Ireland Summer Heat and Winter Cold, station records to ${z.end}.)`;
   const fig = (lab, lev, f, r) => `<div class="fig"><span class="k"><i class="dot" style="background:${tcol(lev)};border:1px solid var(--ink)"></i>${lab}</span><span class="v">${f.text.replace(/^about /, "")}</span><span class="ci">${range(r, z)}</span></div>`;
   $("loc-pair").innerHTML = fig(`${z.plain(T)}, around ${z.then}`, da.est, fa, a) + fig(`${z.plain(T)}, today`, db.est, fb, b);
+  // every five years: how many such days (or nights) to expect in ten seasons
+  const sy = [z.then]; for (let y = 2000; y <= z.end; y += 5) sy.push(y);
+  const sp = sy.map(y => z.prob(z.d.fit, c, y, T)), per10 = sp.map(p => 10 * z.days * p), vmax = Math.max(...per10, 1e-9);
+  $("steps-title").textContent = `How often ${z.plain(T)} has come near ${S.name}, every five years`;
+  $("steps-sub").textContent = `The height of each bar is the number of such ${z.hot ? "days" : "nights"} to expect in ten ${z.unit}. "1 in 9" means about once in nine ${z.unit}.`;
+  $("steps").innerHTML = sy.map((y, i) => `<div class="step${i === 0 ? " base" : ""}"><span class="lab">${shortFreq(sp[i], z)}</span><div class="bar" style="height:${Math.max(2, Math.round(130 * per10[i] / vmax))}px" title="${per10[i] < 10 ? per10[i].toFixed(1) : Math.round(per10[i])} in ten ${z.unit}"></div><span class="yr">${y}</span></div>`).join("");
   const all = tr.flatMap(r => [r.lo, r.hi]), y0 = Math.floor(Math.min(...all)), y1 = Math.ceil(Math.max(...all));
   $("c1-title").textContent = z.c1(S.name); $("c1-sub").textContent = z.c1sub;
   chart($("c1"), { x: [z.then, z.end], y: [y0, y1], yticks: ticks(y0, y1), xticks: XT.filter(v => v >= z.then),
